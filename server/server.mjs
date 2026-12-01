@@ -16,7 +16,46 @@ const DOWNLOADS_DIR =
   process.env.OMNIGET_WEB_DIR ||
   path.join(os.homedir(), 'Downloads', 'OmniGet', 'web');
 
+const COOKIES_FILE =
+  process.env.OMNIGET_COOKIES_FILE ||
+  path.join(path.dirname(DOWNLOADS_DIR), 'cookies.txt');
+
 fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
+
+function getActiveCookiesFile() {
+  try {
+    if (fs.existsSync(COOKIES_FILE) && fs.statSync(COOKIES_FILE).size > 0) {
+      return COOKIES_FILE;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function summarizeCookies() {
+  const file = getActiveCookiesFile();
+  if (!file) {
+    return { configured: false, sizeBytes: 0, domains: [], updatedAt: null };
+  }
+  const st = fs.statSync(file);
+  const raw = fs.readFileSync(file, 'utf8');
+  const domains = new Set();
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const parts = trimmed.split('\t');
+    if (parts.length >= 7 && parts[0]) {
+      domains.add(parts[0].replace(/^\./, ''));
+    }
+  }
+  return {
+    configured: true,
+    sizeBytes: st.size,
+    domains: Array.from(domains).slice(0, 25),
+    updatedAt: st.mtimeMs,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Tool discovery (yt-dlp, omniget-cli, ffmpeg)
@@ -240,23 +279,87 @@ function summarizeYtdlpInfo(data, originalUrl) {
   };
 }
 
-async function fetchMediaInfo(rawUrl, preferredEngine = 'auto') {
+async function resolveShareUrl(rawUrl) {
   const url = validateHttpUrl(rawUrl);
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    const isShareLink =
+      ((host.includes('facebook.com') || host.includes('fb.watch')) &&
+        (u.pathname.includes('/share/') || host.includes('fb.watch'))) ||
+      (host.includes('instagram.com') &&
+        (u.pathname.includes('/share/') || host.startsWith('l.')));
+    if (!isShareLink) return url;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    try {
+      const res = await fetch(url, {
+        method: 'GET',
+        redirect: 'follow',
+        signal: controller.signal,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        },
+      });
+      if (res.url && /^https?:\/\//i.test(res.url) && !res.url.includes('/login')) {
+        return res.url;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    // keep original URL on error
+  }
+  return url;
+}
+
+function prefersOmnigetCli(rawUrl) {
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '');
+    return ['instagram.com', 'threads.net', 'threads.com', 'x.com', 'twitter.com', 'bilibili.com', 'b23.tv'].some(
+      (d) => host === d || host.endsWith(`.${d}`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function formatFriendlyError(rawMsg) {
+  const msg = String(rawMsg || '');
+  if (
+    /login page|rate-limit|rate limit|login_required|require_login|Sign in to confirm|cookies-from-browser|HTTP Error 401|HTTP Error 403/i.test(
+      msg
+    )
+  ) {
+    const hasCookies = Boolean(getActiveCookiesFile());
+    return hasCookies
+      ? `Authentication or rate-limit error even with cookies.txt (${msg.slice(0, 140)}). Refresh your cookies.txt in Settings → Site Cookies.`
+      : 'This Instagram/Facebook video requires login cookies (or anonymous access is rate-limited). Open Settings → Site Cookies in SaveVid and paste/upload your cookies.txt to download it.';
+  }
+  return msg;
+}
+
+async function fetchMediaInfo(rawUrl, preferredEngine = 'auto') {
+  const url = await resolveShareUrl(rawUrl);
   const tools = resolveTools();
+  const cookieFile = getActiveCookiesFile();
 
   const tryYtdlp = async () => {
     if (!tools.ytdlp) throw new Error('yt-dlp not found');
     const useShell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(tools.ytdlp);
-    const { stdout } = await execFileAsync(
-      tools.ytdlp,
-      ['-J', '--no-playlist', '--no-warnings', '--no-check-formats', url],
-      {
-        timeout: 45000,
-        maxBuffer: 25 * 1024 * 1024,
-        shell: useShell,
-        windowsHide: true,
-      }
-    );
+    const args = ['-J', '--no-playlist', '--no-warnings', '--no-check-formats'];
+    if (cookieFile) {
+      args.push('--cookies', cookieFile);
+    }
+    args.push(url);
+    const { stdout } = await execFileAsync(tools.ytdlp, args, {
+      timeout: 45000,
+      maxBuffer: 25 * 1024 * 1024,
+      shell: useShell,
+      windowsHide: true,
+    });
     const parsed = JSON.parse(stdout);
     return summarizeYtdlpInfo(parsed, url);
   };
@@ -286,12 +389,22 @@ async function fetchMediaInfo(rawUrl, preferredEngine = 'auto') {
     };
   };
 
-  if (preferredEngine === 'omniget') {
+  const shouldPreferOmniget =
+    preferredEngine === 'omniget' ||
+    (preferredEngine === 'auto' && !cookieFile && prefersOmnigetCli(url));
+
+  if (shouldPreferOmniget && tools.omnigetCli) {
     try {
       return await tryOmniget();
     } catch (err) {
-      if (tools.ytdlp) return await tryYtdlp();
-      throw err;
+      if (tools.ytdlp) {
+        try {
+          return await tryYtdlp();
+        } catch (ytErr) {
+          throw new Error(formatFriendlyError(ytErr.message));
+        }
+      }
+      throw new Error(formatFriendlyError(err.message));
     }
   }
 
@@ -302,10 +415,10 @@ async function fetchMediaInfo(rawUrl, preferredEngine = 'auto') {
       try {
         return await tryOmniget();
       } catch {
-        throw ytErr;
+        throw new Error(formatFriendlyError(ytErr.message));
       }
     }
-    throw ytErr;
+    throw new Error(formatFriendlyError(ytErr.message));
   }
 }
 
@@ -347,16 +460,34 @@ async function runJob(job) {
   fs.mkdirSync(jobDir, { recursive: true });
   job.jobDir = jobDir;
 
-  const useOmniget =
+  job.url = await resolveShareUrl(job.url);
+
+  const cookieFile = getActiveCookiesFile();
+  const useOmnigetFirst =
     (job.engine === 'omniget' && tools.omnigetCli) ||
-    (!tools.ytdlp && tools.omnigetCli);
+    (!tools.ytdlp && tools.omnigetCli) ||
+    (job.engine === 'auto' && !cookieFile && prefersOmnigetCli(job.url) && tools.omnigetCli);
 
   job.status = 'extracting';
   broadcastJob(job);
 
   try {
-    if (useOmniget && tools.omnigetCli) {
-      await runWithOmnigetCli(job, tools.omnigetCli, jobDir);
+    if (useOmnigetFirst && tools.omnigetCli) {
+      try {
+        await runWithOmnigetCli(job, tools.omnigetCli, jobDir);
+      } catch (omniErr) {
+        if (job.status !== 'cancelled' && job.engine === 'auto' && tools.ytdlp) {
+          for (const f of fs.readdirSync(jobDir)) {
+            fs.rmSync(path.join(jobDir, f), { recursive: true, force: true });
+          }
+          job.progress = 0;
+          job.speed = null;
+          job.eta = null;
+          await runWithYtdlp(job, tools.ytdlp, tools.ffmpeg, jobDir);
+        } else {
+          throw omniErr;
+        }
+      }
     } else if (tools.ytdlp) {
       try {
         await runWithYtdlp(job, tools.ytdlp, tools.ffmpeg, jobDir);
@@ -397,7 +528,7 @@ async function runJob(job) {
   } catch (err) {
     if (job.status !== 'cancelled') {
       job.status = 'error';
-      job.error = err instanceof Error ? err.message : String(err);
+      job.error = formatFriendlyError(err instanceof Error ? err.message : String(err));
       broadcastJob(job);
     }
   } finally {
@@ -418,6 +549,11 @@ function runWithYtdlp(job, ytdlpBin, ffmpegBin, jobDir) {
       '-o',
       path.join(jobDir, '%(title).120B [%(id)s].%(ext)s'),
     ];
+
+    const cookieFile = getActiveCookiesFile();
+    if (cookieFile) {
+      args.push('--cookies', cookieFile);
+    }
 
     if (ffmpegBin) {
       args.push('--ffmpeg-location', path.dirname(ffmpegBin));
@@ -676,6 +812,7 @@ const server = http.createServer(async (req, res) => {
         version: '1.0.0',
         downloadsDir: DOWNLOADS_DIR,
         tunnelUrl: activeTunnelUrl,
+        cookiesConfigured: Boolean(getActiveCookiesFile()),
         activeJobs: activeCount,
         totalJobs: jobs.size,
         tools: {
@@ -684,6 +821,51 @@ const server = http.createServer(async (req, res) => {
           ffmpeg: ffmpegVer ? { available: true, version: ffmpegVer } : { available: false },
         },
       });
+    }
+
+    // Cookies management (Netscape cookies.txt for Instagram/Facebook/X)
+    if (pathname === '/api/cookies') {
+      if (req.method === 'GET') {
+        return sendJson(res, 200, summarizeCookies());
+      }
+      if (req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const content = typeof body.content === 'string' ? body.content.trim() : '';
+        if (!content) {
+          return sendJson(res, 400, { error: 'Cookies content cannot be empty.' });
+        }
+        const hasValidRow = content
+          .split(/\r?\n/)
+          .some((l) => l.trim() && !l.trim().startsWith('#') && l.includes('\t'));
+        if (!hasValidRow) {
+          return sendJson(res, 400, {
+            error: 'Invalid format. Please paste Netscape cookies.txt content (tab-separated).',
+          });
+        }
+        fs.mkdirSync(path.dirname(COOKIES_FILE), { recursive: true });
+        fs.writeFileSync(COOKIES_FILE, content + '\n', 'utf8');
+
+        const tools = resolveTools();
+        if (tools.omnigetCli) {
+          try {
+            const useShell = process.platform === 'win32' && /\.(cmd|bat)$/i.test(tools.omnigetCli);
+            await execFileAsync(tools.omnigetCli, ['import-cookies', COOKIES_FILE], {
+              timeout: 10000,
+              shell: useShell,
+              windowsHide: true,
+            });
+          } catch {
+            // non-fatal if omniget-cli cookie import fails
+          }
+        }
+        return sendJson(res, 200, summarizeCookies());
+      }
+      if (req.method === 'DELETE') {
+        if (fs.existsSync(COOKIES_FILE)) {
+          fs.rmSync(COOKIES_FILE, { force: true });
+        }
+        return sendJson(res, 200, summarizeCookies());
+      }
     }
 
     // Register local tunnel URL (loopback only)

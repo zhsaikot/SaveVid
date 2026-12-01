@@ -20,6 +20,7 @@ export interface EngineHealth {
   version: string;
   downloadsDir: string;
   tunnelUrl?: string | null;
+  cookiesConfigured?: boolean;
   activeJobs: number;
   totalJobs: number;
   tools: {
@@ -27,6 +28,13 @@ export interface EngineHealth {
     omnigetCli: ToolStatus;
     ffmpeg: ToolStatus;
   };
+}
+
+export interface CookiesStatus {
+  configured: boolean;
+  sizeBytes: number;
+  domains: string[];
+  updatedAt: number | null;
 }
 
 export interface MediaInfo {

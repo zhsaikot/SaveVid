@@ -1,4 +1,10 @@
-import type { DownloadJob, DownloadOptions, EngineHealth, MediaInfo } from '../types';
+import type {
+  CookiesStatus,
+  DownloadJob,
+  DownloadOptions,
+  EngineHealth,
+  MediaInfo,
+} from '../types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {
@@ -78,6 +84,28 @@ export async function cancelJob(engineUrl: string, jobId: string): Promise<Downl
 
 export async function deleteJob(engineUrl: string, jobId: string): Promise<void> {
   await requestJson(`${engineUrl}/api/jobs/${encodeURIComponent(jobId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getCookiesStatus(engineUrl: string): Promise<CookiesStatus> {
+  return requestJson<CookiesStatus>(`${engineUrl}/api/cookies`, {
+    method: 'GET',
+  });
+}
+
+export async function saveCookiesContent(
+  engineUrl: string,
+  content: string
+): Promise<CookiesStatus> {
+  return requestJson<CookiesStatus>(`${engineUrl}/api/cookies`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  });
+}
+
+export async function clearCookies(engineUrl: string): Promise<CookiesStatus> {
+  return requestJson<CookiesStatus>(`${engineUrl}/api/cookies`, {
     method: 'DELETE',
   });
 }

@@ -521,6 +521,7 @@ export function App() {
                   onDelete={handleDelete}
                   onRetry={handleRetry}
                   onPreview={(job) => setPreviewJob(job)}
+                  onOpenCookies={() => setEngineModalOpen(true)}
                 />
               </div>
             )}
@@ -535,6 +536,7 @@ export function App() {
                 onDelete={handleDelete}
                 onRetry={handleRetry}
                 onPreview={(job) => setPreviewJob(job)}
+                onOpenCookies={() => setEngineModalOpen(true)}
               />
             )}
 

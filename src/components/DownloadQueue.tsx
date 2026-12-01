@@ -26,6 +26,7 @@ interface DownloadQueueProps {
   onDelete: (id: string) => void;
   onRetry: (job: DownloadJob) => void;
   onPreview: (job: DownloadJob) => void;
+  onOpenCookies?: () => void;
 }
 
 export function DownloadQueue({
@@ -38,6 +39,7 @@ export function DownloadQueue({
   onDelete,
   onRetry,
   onPreview,
+  onOpenCookies,
 }: DownloadQueueProps) {
   const visibleJobs = typeof limit === 'number' ? jobs.slice(0, limit) : jobs;
 
@@ -131,9 +133,20 @@ export function DownloadQueue({
                       </span>
                     </div>
                     {job.error && (
-                      <p className="mt-1 truncate text-[11px] text-rose-400">
-                        {job.error}
-                      </p>
+                      <div className="mt-1 space-y-1">
+                        <p className="text-[11px] leading-snug text-rose-400">
+                          {job.error}
+                        </p>
+                        {/cookies/i.test(job.error) && onOpenCookies && (
+                          <button
+                            type="button"
+                            onClick={onOpenCookies}
+                            className="text-[11px] font-medium text-cyan-300 underline underline-offset-2 hover:text-cyan-200"
+                          >
+                            Open Site Cookies Settings →
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
