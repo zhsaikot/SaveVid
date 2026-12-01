@@ -1,12 +1,16 @@
 import type { DownloadJob, DownloadOptions, EngineHealth, MediaInfo } from '../types';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (init?.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   const res = await fetch(url, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-    },
+    headers,
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -17,7 +21,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export async function checkEngineHealth(engineUrl: string): Promise<EngineHealth> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3500);
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     return await requestJson<EngineHealth>(`${engineUrl}/api/health`, {
       method: 'GET',

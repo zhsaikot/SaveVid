@@ -36,6 +36,7 @@ import { extractSharedUrlFromQuery, usePwaInstall } from './lib/pwa';
 import {
   addHistoryItem,
   clearHistory,
+  DEFAULT_ENGINE_URL,
   getHistory,
   getSavedEngineUrl,
   getSavedOptions,
@@ -142,6 +143,33 @@ export function App() {
           ensureSubscription(job, targetUrl);
         }
       } catch {
+        // If a stale remote/tunnel URL failed, fall back to local engine if reachable
+        if (targetUrl !== DEFAULT_ENGINE_URL) {
+          try {
+            const localRes = await checkEngineHealth(DEFAULT_ENGINE_URL);
+            const fallbackUrl =
+              localRes.tunnelUrl && localRes.tunnelUrl !== targetUrl
+                ? localRes.tunnelUrl.replace(/\/+$/, '')
+                : DEFAULT_ENGINE_URL;
+            const activeUrl =
+              fallbackUrl !== DEFAULT_ENGINE_URL
+                ? await checkEngineHealth(fallbackUrl)
+                    .then(() => fallbackUrl)
+                    .catch(() => DEFAULT_ENGINE_URL)
+                : DEFAULT_ENGINE_URL;
+            saveEngineUrl(activeUrl);
+            setEngineUrl(activeUrl);
+            setHealth(localRes);
+            const existingJobs = await listJobs(activeUrl);
+            setJobs(existingJobs);
+            for (const job of existingJobs) {
+              ensureSubscription(job, activeUrl);
+            }
+            return;
+          } catch {
+            // local also unreachable
+          }
+        }
         setHealth(null);
       } finally {
         setCheckingEngine(false);

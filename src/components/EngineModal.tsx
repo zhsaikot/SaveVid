@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -35,6 +35,10 @@ export function EngineModal({
   const [draftUrl, setDraftUrl] = useState(engineUrl);
   const [copiedCmd, setCopiedCmd] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+
+  useEffect(() => {
+    setDraftUrl(engineUrl);
+  }, [engineUrl]);
 
   if (!open) return null;
 
@@ -238,7 +242,9 @@ export function EngineModal({
                 </div>
                 <p className="text-[11px] text-zinc-500">
                   Or double-click <code className="text-zinc-300">server/start-anywhere.cmd</code> on
-                  Windows (or <code className="text-zinc-300">npm run engine</code> for local-only).
+                  Windows. Using HTTPS on Brave/Chrome? Either paste the{' '}
+                  <code className="text-zinc-300">https://...trycloudflare.com</code> URL above or
+                  allow local network access for this site.
                 </p>
               </div>
             )}
