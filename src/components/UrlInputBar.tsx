@@ -82,7 +82,7 @@ export function UrlInputBar({
               onChange={(e) => onChangeUrl(e.target.value)}
               rows={3}
               placeholder={'Paste multiple video URLs (one per line):\nhttps://youtu.be/...\nhttps://www.instagram.com/reel/...'}
-              className="w-full resize-y bg-transparent px-2 py-1 text-sm text-white placeholder-indigo-200/45 outline-none"
+              className="w-full resize-y bg-transparent px-2 py-1 text-base text-white placeholder-indigo-200/45 outline-none sm:text-sm"
             />
             {urlInput && (
               <button
@@ -112,21 +112,24 @@ export function UrlInputBar({
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
             {/* Pill Input Container matching reference */}
             <div className="savevid-glass relative flex flex-1 items-center rounded-2xl border border-indigo-400/25 p-1.5 shadow-xl transition focus-within:border-cyan-400/60 focus-within:ring-2 focus-within:ring-cyan-400/20">
-              <Link2 className="ml-3 h-4 w-4 shrink-0 text-indigo-300" />
+              <Link2 className="ml-2.5 h-4 w-4 shrink-0 text-indigo-300 sm:ml-3" />
               <input
                 type="url"
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={urlInput}
                 onChange={(e) => onChangeUrl(e.target.value)}
                 placeholder="Paste video URL here..."
-                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-white placeholder-indigo-200/45 outline-none"
+                className="min-w-0 flex-1 bg-transparent px-2.5 py-2.5 text-base text-white placeholder-indigo-200/45 outline-none sm:px-3 sm:text-sm"
               />
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                 {urlInput && (
                   <button
                     type="button"
                     onClick={() => onChangeUrl('')}
-                    className="rounded-lg p-1.5 text-indigo-300/70 transition hover:bg-white/10 hover:text-white"
+                    className="rounded-lg p-2 text-indigo-300/70 transition hover:bg-white/10 hover:text-white"
                     title="Clear input"
                   >
                     <X className="h-4 w-4" />
@@ -138,7 +141,7 @@ export function UrlInputBar({
                     type="button"
                     disabled={inspecting}
                     onClick={onInspect}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-950/70 px-3 py-2 text-xs font-medium text-cyan-200 transition hover:bg-indigo-900/80 disabled:opacity-50"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-950/70 px-2.5 py-2 text-xs font-medium text-cyan-200 transition hover:bg-indigo-900/80 disabled:opacity-50 sm:px-3"
                     title="Preview video thumbnail & available qualities"
                   >
                     {inspecting ? (
@@ -153,10 +156,10 @@ export function UrlInputBar({
                 <button
                   type="button"
                   onClick={handlePaste}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/20 bg-indigo-500/20 px-3 py-2 text-xs font-medium text-indigo-100 transition hover:bg-indigo-500/30"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-indigo-400/20 bg-indigo-500/20 px-3 py-2 text-xs font-medium text-indigo-100 transition hover:bg-indigo-500/30"
                 >
                   <ClipboardPaste className="h-3.5 w-3.5 text-cyan-300" />
-                  Paste
+                  <span>Paste</span>
                 </button>
               </div>
             </div>
@@ -168,7 +171,7 @@ export function UrlInputBar({
                 validUrls.length === 0 ||
                 (!engineOnline && !(validUrls.length === 1 && platform.isDirectMedia))
               }
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-xl shadow-purple-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-xl shadow-purple-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Download className="h-4 w-4" />
               {!engineOnline && platform.isDirectMedia ? 'Direct Save' : 'Download'}

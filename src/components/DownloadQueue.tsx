@@ -156,66 +156,69 @@ export function DownloadQueue({
                   </div>
                 </div>
 
-                {/* Status */}
-                <div className="flex items-center gap-1.5 text-xs font-medium">
-                  {job.status === 'completed' && (
-                    <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      Completed
-                    </span>
-                  )}
-                  {job.status === 'queued' && (
-                    <span className="inline-flex items-center gap-1.5 text-indigo-300/75">
-                      <Clock className="h-4 w-4 shrink-0" />
-                      Queued
-                    </span>
-                  )}
-                  {job.status === 'extracting' && (
-                    <span className="inline-flex items-center gap-1.5 text-cyan-300">
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                      Extracting...
-                    </span>
-                  )}
-                  {job.status === 'downloading' && (
-                    <span className="inline-flex items-center gap-1.5 font-mono-num text-cyan-300">
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                      {Math.round(job.progress)}%
-                    </span>
-                  )}
-                  {job.status === 'merging' && (
-                    <span className="inline-flex items-center gap-1.5 text-purple-300">
-                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-                      Merging...
-                    </span>
-                  )}
-                  {job.status === 'error' && (
-                    <span className="inline-flex items-center gap-1.5 text-rose-400">
-                      <AlertCircle className="h-4 w-4 shrink-0" />
-                      Failed
-                    </span>
-                  )}
-                  {job.status === 'cancelled' && (
-                    <span className="text-slate-400">Cancelled</span>
-                  )}
-                </div>
+                {/* Status + Size wrapper on mobile (contents on md+ to preserve 5-col grid) */}
+                <div className="flex items-center justify-between gap-2 md:contents">
+                  {/* Status */}
+                  <div className="flex items-center gap-1.5 text-xs font-medium">
+                    {job.status === 'completed' && (
+                      <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        Completed
+                      </span>
+                    )}
+                    {job.status === 'queued' && (
+                      <span className="inline-flex items-center gap-1.5 text-indigo-300/75">
+                        <Clock className="h-4 w-4 shrink-0" />
+                        Queued
+                      </span>
+                    )}
+                    {job.status === 'extracting' && (
+                      <span className="inline-flex items-center gap-1.5 text-cyan-300">
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                        Extracting...
+                      </span>
+                    )}
+                    {job.status === 'downloading' && (
+                      <span className="inline-flex items-center gap-1.5 font-mono-num text-cyan-300">
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                        {Math.round(job.progress)}%
+                      </span>
+                    )}
+                    {job.status === 'merging' && (
+                      <span className="inline-flex items-center gap-1.5 text-purple-300">
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                        Merging...
+                      </span>
+                    )}
+                    {job.status === 'error' && (
+                      <span className="inline-flex items-center gap-1.5 text-rose-400">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        Failed
+                      </span>
+                    )}
+                    {job.status === 'cancelled' && (
+                      <span className="text-slate-400">Cancelled</span>
+                    )}
+                  </div>
 
-                {/* Size / Speed */}
-                <div className="font-mono-num text-xs text-indigo-200/75">
-                  {job.status === 'completed' && job.fileSize
-                    ? formatBytes(job.fileSize)
-                    : job.status === 'downloading' && job.totalBytes
-                      ? `${formatBytes(job.downloadedBytes)} / ${formatBytes(job.totalBytes)}`
-                      : job.speed || '—'}
+                  {/* Size / Speed */}
+                  <div className="font-mono-num text-xs text-indigo-200/75">
+                    {job.status === 'completed' && job.fileSize
+                      ? formatBytes(job.fileSize)
+                      : job.status === 'downloading' && job.totalBytes
+                        ? `${formatBytes(job.downloadedBytes)} / ${formatBytes(job.totalBytes)}`
+                        : job.speed || '—'}
+                  </div>
                 </div>
 
                 {/* Circular Icon Action Buttons */}
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-2 pt-1 md:pt-0">
                   {job.status === 'completed' && (
                     <>
                       <button
                         type="button"
                         onClick={() => onPreview(job)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full border border-indigo-400/25 bg-indigo-950/70 text-white transition hover:border-cyan-400/60 hover:bg-indigo-800/80"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-400/25 bg-indigo-950/70 text-white transition hover:border-cyan-400/60 hover:bg-indigo-800/80 md:h-8 md:w-8"
                         title="Preview in browser"
                       >
                         <Play className="ml-0.5 h-3.5 w-3.5 text-cyan-300" />
@@ -224,11 +227,11 @@ export function DownloadQueue({
                       <a
                         href={getJobFileUrl(engineUrl, job.id, false)}
                         download={job.fileName || 'video'}
-                        className="flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-3 text-xs font-semibold text-slate-950 shadow-md shadow-emerald-500/20 transition hover:brightness-110"
+                        className="flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-3.5 text-xs font-semibold text-slate-950 shadow-md shadow-emerald-500/20 transition hover:brightness-110 md:h-8 md:px-3"
                         title="Save file to your device"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Save</span>
+                        <span>Save</span>
                       </a>
                     </>
                   )}

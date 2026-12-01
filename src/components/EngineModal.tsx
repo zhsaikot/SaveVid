@@ -63,8 +63,8 @@ export function EngineModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="savevid-glass w-full max-w-lg overflow-hidden rounded-2xl border border-indigo-400/25 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-4">
+      <div className="savevid-glass max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-indigo-400/25 shadow-2xl">
         <div className="flex items-center justify-between border-b border-indigo-400/15 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <Server className="h-5 w-5 text-cyan-400" />

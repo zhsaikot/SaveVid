@@ -16,11 +16,11 @@ export function PreviewModal({ job, engineUrl, onClose }: PreviewModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-sm sm:p-4"
       onClick={onClose}
     >
       <div
-        className="savevid-glass w-full max-w-3xl overflow-hidden rounded-2xl border border-indigo-400/25 shadow-2xl"
+        className="savevid-glass max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-indigo-400/25 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-indigo-400/15 px-4 py-3">
