@@ -19,6 +19,7 @@ export interface EngineHealth {
   service: string;
   version: string;
   downloadsDir: string;
+  tunnelUrl?: string | null;
   activeJobs: number;
   totalJobs: number;
   tools: {

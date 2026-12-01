@@ -25,6 +25,13 @@ npm run engine
 ```
 On Windows, you can also double-click `server/start-engine.cmd`.
 
+### Use From Anywhere (Phone / Any Device via Cloudflare Tunnel)
+Want to use your GitHub Pages site (`https://zhsaikot.github.io/SaveVid/`) from your phone or another computer? Run:
+```bash
+npm run tunnel
+```
+Or double-click `server/start-anywhere.cmd` on Windows. It launches the engine + a free Cloudflare Quick Tunnel and prints a one-click link (`https://zhsaikot.github.io/SaveVid/?engine=https://....trycloudflare.com`) that automatically connects any browser!
+
 ## Deploy to GitHub Pages
 
 1. Push this repository to GitHub (`main` branch).

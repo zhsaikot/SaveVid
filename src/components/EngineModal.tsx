@@ -5,12 +5,13 @@ import {
   Copy,
   RefreshCw,
   Server,
+  Share2,
   Terminal,
   X,
   XCircle,
 } from 'lucide-react';
 import type { EngineHealth } from '../types';
-import { DEFAULT_ENGINE_URL } from '../lib/storage';
+import { buildShareableEngineUrl, DEFAULT_ENGINE_URL } from '../lib/storage';
 
 interface EngineModalProps {
   open: boolean;
@@ -33,13 +34,27 @@ export function EngineModal({
 }: EngineModalProps) {
   const [draftUrl, setDraftUrl] = useState(engineUrl);
   const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
 
   if (!open) return null;
 
+  const remoteEndpoint =
+    health?.tunnelUrl ||
+    (!engineUrl.includes('127.0.0.1') && !engineUrl.includes('localhost') ? engineUrl : null);
+
+  const shareableLink = remoteEndpoint ? buildShareableEngineUrl(remoteEndpoint) : null;
+
   const copyCommand = async () => {
-    await navigator.clipboard.writeText('npm run engine');
+    await navigator.clipboard.writeText('npm run tunnel');
     setCopiedCmd(true);
     setTimeout(() => setCopiedCmd(false), 2000);
+  };
+
+  const copyShareLink = async () => {
+    if (!shareableLink) return;
+    await navigator.clipboard.writeText(shareableLink);
+    setCopiedShare(true);
+    setTimeout(() => setCopiedShare(false), 2000);
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -163,14 +178,45 @@ export function EngineModal({
                 <p className="truncate pt-1 font-mono-num text-[11px] text-zinc-500">
                   Cache dir: {health.downloadsDir}
                 </p>
+
+                {shareableLink && (
+                  <div className="mt-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3">
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-orange-300">
+                        <Share2 className="h-3.5 w-3.5" />
+                        Use Anywhere Link (Phone / Other PC)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copyShareLink}
+                        className="inline-flex items-center gap-1 rounded-md bg-orange-500 px-2 py-0.5 text-[11px] font-semibold text-zinc-950 hover:bg-orange-400"
+                      >
+                        {copiedShare ? (
+                          <>
+                            <Check className="h-3 w-3" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            Copy Link
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <p className="truncate font-mono-num text-[11px] text-zinc-300">
+                      {shareableLink}
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="space-y-2.5 text-xs text-zinc-400">
-                <p>Start the local companion engine on your machine:</p>
+                <p>Start the engine + Cloudflare Tunnel on your PC to use SaveVid anywhere:</p>
                 <div className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-num text-zinc-200">
                   <span className="inline-flex items-center gap-2">
                     <Terminal className="h-3.5 w-3.5 text-orange-400" />
-                    npm run engine
+                    npm run tunnel
                   </span>
                   <button
                     type="button"
@@ -191,9 +237,8 @@ export function EngineModal({
                   </button>
                 </div>
                 <p className="text-[11px] text-zinc-500">
-                  Or double-click <code className="text-zinc-300">server/start-engine.cmd</code> on
-                  Windows, or host <code className="text-zinc-300">server/Dockerfile</code> on
-                  Render/Railway.
+                  Or double-click <code className="text-zinc-300">server/start-anywhere.cmd</code> on
+                  Windows (or <code className="text-zinc-300">npm run engine</code> for local-only).
                 </p>
               </div>
             )}

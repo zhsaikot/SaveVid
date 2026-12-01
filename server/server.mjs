@@ -647,6 +647,8 @@ function getMimeType(filename) {
   return map[ext] || 'application/octet-stream';
 }
 
+let activeTunnelUrl = process.env.PUBLIC_TUNNEL_URL || null;
+
 const server = http.createServer(async (req, res) => {
   setCorsHeaders(req, res);
 
@@ -670,9 +672,10 @@ const server = http.createServer(async (req, res) => {
       ]);
       return sendJson(res, 200, {
         ok: true,
-        service: 'omniget-web-engine',
+        service: 'savevid-companion-engine',
         version: '1.0.0',
         downloadsDir: DOWNLOADS_DIR,
+        tunnelUrl: activeTunnelUrl,
         activeJobs: activeCount,
         totalJobs: jobs.size,
         tools: {
@@ -681,6 +684,18 @@ const server = http.createServer(async (req, res) => {
           ffmpeg: ffmpegVer ? { available: true, version: ffmpegVer } : { available: false },
         },
       });
+    }
+
+    // Register local tunnel URL (loopback only)
+    if (req.method === 'POST' && pathname === '/api/tunnel') {
+      const remote = req.socket.remoteAddress || '';
+      const isLoopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+      if (!isLoopback) {
+        return sendJson(res, 403, { error: 'Only loopback clients may update tunnelUrl' });
+      }
+      const body = await readJsonBody(req);
+      activeTunnelUrl = body.tunnelUrl ? validateHttpUrl(body.tunnelUrl) : null;
+      return sendJson(res, 200, { tunnelUrl: activeTunnelUrl });
     }
 
     // Fetch media info

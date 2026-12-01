@@ -8,11 +8,37 @@ export const DEFAULT_ENGINE_URL = 'http://127.0.0.1:8787';
 
 export function getSavedEngineUrl(): string {
   try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('engine');
+    if (fromQuery) {
+      const parsed = new URL(fromQuery);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        const clean = parsed.toString().replace(/\/+$/, '');
+        localStorage.setItem(ENGINE_URL_KEY, clean);
+        params.delete('engine');
+        const nextQs = params.toString();
+        const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+        return clean;
+      }
+    }
+  } catch {
+    // ignore invalid query URL
+  }
+
+  try {
     const val = localStorage.getItem(ENGINE_URL_KEY);
     return val ? val.replace(/\/+$/, '') : DEFAULT_ENGINE_URL;
   } catch {
     return DEFAULT_ENGINE_URL;
   }
+}
+
+export function buildShareableEngineUrl(engineUrl: string): string {
+  const clean = engineUrl.replace(/\/+$/, '');
+  if (typeof window === 'undefined') return clean;
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}?engine=${encodeURIComponent(clean)}`;
 }
 
 export function saveEngineUrl(url: string): string {

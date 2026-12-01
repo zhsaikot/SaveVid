@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "engine": "node server/server.mjs",
+    "tunnel": "node server/start-tunnel.mjs",
     "dev:all": "node -e \"import('node:child_process').then(({spawn})=>{const s=spawn('node',['server/server.mjs'],{stdio:'inherit'});const v=spawn('npm',['run','dev'],{stdio:'inherit',shell:true});process.on('SIGINT',()=>{s.kill();v.kill();process.exit();});})\""
   },
   "dependencies": {
