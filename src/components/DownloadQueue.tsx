@@ -1,298 +1,276 @@
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
+  Clock,
   Download,
   Film,
-  History,
   Loader2,
   Music,
   Play,
   RotateCcw,
   Trash2,
-  XCircle,
+  X,
 } from 'lucide-react';
-import type { DownloadJob, HistoryItem } from '../types';
+import type { DownloadJob } from '../types';
 import { formatBytes } from '../lib/platform';
 import { getJobFileUrl } from '../lib/api';
 
 interface DownloadQueueProps {
   engineUrl: string;
   jobs: DownloadJob[];
-  history: HistoryItem[];
+  limit?: number;
+  title?: string;
+  onViewAll?: () => void;
   onCancel: (id: string) => void;
   onDelete: (id: string) => void;
   onRetry: (job: DownloadJob) => void;
   onPreview: (job: DownloadJob) => void;
-  onClearHistory: () => void;
-  onRedownloadUrl: (url: string) => void;
 }
-
-const STATUS_META: Record<
-  DownloadJob['status'],
-  { label: string; badgeClass: string }
-> = {
-  queued: {
-    label: 'Queued',
-    badgeClass: 'border-zinc-700 bg-zinc-800 text-zinc-300',
-  },
-  extracting: {
-    label: 'Extracting',
-    badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
-  },
-  downloading: {
-    label: 'Downloading',
-    badgeClass: 'border-orange-500/30 bg-orange-500/10 text-orange-300',
-  },
-  merging: {
-    label: 'Merging FFmpeg',
-    badgeClass: 'border-purple-500/30 bg-purple-500/10 text-purple-300',
-  },
-  completed: {
-    label: 'Ready',
-    badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
-  },
-  error: {
-    label: 'Failed',
-    badgeClass: 'border-red-500/30 bg-red-500/10 text-red-300',
-  },
-  cancelled: {
-    label: 'Cancelled',
-    badgeClass: 'border-zinc-700 bg-zinc-800 text-zinc-400',
-  },
-};
 
 export function DownloadQueue({
   engineUrl,
   jobs,
-  history,
+  limit,
+  title = 'Recent Downloads',
+  onViewAll,
   onCancel,
   onDelete,
   onRetry,
   onPreview,
-  onClearHistory,
-  onRedownloadUrl,
 }: DownloadQueueProps) {
-  if (jobs.length === 0 && history.length === 0) {
-    return null;
-  }
+  const visibleJobs = typeof limit === 'number' ? jobs.slice(0, limit) : jobs;
 
   return (
-    <div className="space-y-6">
-      {jobs.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-zinc-400">
-              Active &amp; Recent Queue ({jobs.length})
-            </h3>
-          </div>
+    <section className="savevid-glass overflow-hidden rounded-2xl border border-indigo-400/20 shadow-2xl shadow-black/40">
+      <div className="flex items-center justify-between border-b border-indigo-400/15 px-5 py-3.5">
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-indigo-300" />
+          <h3 className="font-display text-sm font-semibold text-white">
+            {title}
+          </h3>
+          {jobs.length > 0 && (
+            <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 font-mono-num text-[11px] text-indigo-200">
+              {jobs.length}
+            </span>
+          )}
+        </div>
 
-          <div className="space-y-3">
-            {jobs.map((job) => {
-              const meta = STATUS_META[job.status];
-              const isRunning =
-                job.status === 'queued' ||
-                job.status === 'extracting' ||
-                job.status === 'downloading' ||
-                job.status === 'merging';
+        {onViewAll && jobs.length > 0 && (
+          <button
+            type="button"
+            onClick={onViewAll}
+            className="inline-flex items-center gap-1 text-xs font-medium text-indigo-300 transition hover:text-cyan-300"
+          >
+            View All
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
 
-              return (
-                <div
-                  key={job.id}
-                  className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4 transition hover:border-zinc-700/80"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
-                        {job.thumbnail ? (
-                          <img
-                            src={job.thumbnail}
-                            alt=""
-                            className="h-full w-full object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : job.audioOnly ? (
-                          <Music className="h-5 w-5 text-orange-400" />
+      {visibleJobs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center">
+          <p className="text-sm font-medium text-indigo-100/80">
+            No downloads in this session yet
+          </p>
+          <p className="text-xs text-indigo-300/60">
+            Paste any video link above and click Download to see live progress here.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-indigo-400/10">
+          {visibleJobs.map((job) => {
+            const isRunning =
+              job.status === 'queued' ||
+              job.status === 'extracting' ||
+              job.status === 'downloading' ||
+              job.status === 'merging';
+
+            const progressPct =
+              job.status === 'completed'
+                ? 100
+                : Math.max(job.progress || 0, isRunning ? 6 : 0);
+
+            return (
+              <div
+                key={job.id}
+                className="grid grid-cols-1 items-center gap-3 px-5 py-3.5 transition hover:bg-white/[0.03] md:grid-cols-[minmax(0,2.2fr)_minmax(140px,1.2fr)_minmax(110px,0.9fr)_minmax(90px,0.7fr)_auto]"
+              >
+                {/* Media Info */}
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-indigo-400/20 bg-[#0b0e26]">
+                    {job.thumbnail ? (
+                      <img
+                        src={job.thumbnail}
+                        alt=""
+                        className="h-full w-full object-cover"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        {job.audioOnly ? (
+                          <Music className="h-5 w-5 text-cyan-400" />
                         ) : (
-                          <Film className="h-5 w-5 text-orange-400" />
+                          <Film className="h-5 w-5 text-indigo-400" />
                         )}
                       </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
-                          >
-                            {isRunning && <Loader2 className="h-3 w-3 animate-spin" />}
-                            {job.status === 'completed' && (
-                              <CheckCircle2 className="h-3 w-3" />
-                            )}
-                            {job.status === 'error' && (
-                              <AlertCircle className="h-3 w-3" />
-                            )}
-                            {meta.label}
-                          </span>
-                          <span className="font-mono-num text-[11px] uppercase text-zinc-400">
-                            {job.audioOnly
-                              ? `Audio · ${job.format}`
-                              : `${job.quality === 'best' ? 'Best' : `${job.quality}p`} · ${job.format}`}
-                          </span>
-                          {job.fileSize && (
-                            <span className="font-mono-num text-[11px] text-zinc-500">
-                              {formatBytes(job.fileSize)}
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="mt-1 truncate text-sm font-medium text-zinc-100">
-                          {job.fileName || job.title || job.url}
-                        </p>
-
-                        {job.error && (
-                          <p className="mt-1 text-xs text-red-400">{job.error}</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-                      {job.status === 'completed' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onPreview(job)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-100 transition hover:bg-zinc-700"
-                          >
-                            <Play className="h-3.5 w-3.5 text-orange-400" />
-                            Preview
-                          </button>
-
-                          <a
-                            href={getJobFileUrl(engineUrl, job.id, false)}
-                            download={job.fileName || 'video'}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 shadow-sm transition hover:bg-emerald-400"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            Save File
-                          </a>
-                        </>
-                      )}
-
-                      {isRunning && (
-                        <button
-                          type="button"
-                          onClick={() => onCancel(job.id)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-red-500/40 hover:text-red-300"
-                        >
-                          <XCircle className="h-3.5 w-3.5" />
-                          Cancel
-                        </button>
-                      )}
-
-                      {(job.status === 'error' || job.status === 'cancelled') && (
-                        <button
-                          type="button"
-                          onClick={() => onRetry(job)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
-                        >
-                          <RotateCcw className="h-3.5 w-3.5 text-orange-400" />
-                          Retry
-                        </button>
-                      )}
-
-                      {!isRunning && (
-                        <button
-                          type="button"
-                          onClick={() => onDelete(job.id)}
-                          className="rounded-xl border border-zinc-800 bg-zinc-950 p-2 text-zinc-500 transition hover:border-red-500/30 hover:text-red-400"
-                          title="Remove and clean up temp file"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
 
-                  {/* Progress bar */}
-                  {(isRunning || job.status === 'completed') && (
-                    <div className="mt-3 space-y-1.5">
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            job.status === 'completed'
-                              ? 'bg-emerald-500'
-                              : job.status === 'merging'
-                                ? 'bg-purple-500'
-                                : 'bg-gradient-to-r from-orange-500 to-amber-400'
-                          }`}
-                          style={{ width: `${Math.max(job.progress || 0, isRunning ? 3 : 100)}%` }}
-                        />
-                      </div>
-                      {isRunning && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono-num text-[11px] text-zinc-400">
-                          <span>{job.progress.toFixed(1)}%</span>
-                          <div className="flex items-center gap-3">
-                            {job.totalBytes && (
-                              <span>
-                                {formatBytes(job.downloadedBytes)} / {formatBytes(job.totalBytes)}
-                              </span>
-                            )}
-                            {job.speed && <span className="text-orange-300">{job.speed}</span>}
-                            {job.eta && <span>ETA {job.eta}</span>}
-                          </div>
-                        </div>
-                      )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-white">
+                      {job.fileName || job.title || job.url}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-indigo-200/70">
+                      <span className="capitalize text-cyan-300">{job.platform}</span>
+                      <span>·</span>
+                      <span className="font-mono-num uppercase">
+                        {job.audioOnly
+                          ? `Audio (${job.format})`
+                          : `${job.quality === 'best' ? 'Best HD' : `${job.quality}p`} · ${job.format}`}
+                      </span>
                     </div>
+                    {job.error && (
+                      <p className="mt-1 truncate text-[11px] text-rose-400">
+                        {job.error}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Progress Bar */}
+                <div className="w-full">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#0a0d24] ring-1 ring-white/5">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        job.status === 'completed'
+                          ? 'bg-gradient-to-r from-emerald-500 to-green-400'
+                          : job.status === 'error'
+                            ? 'bg-rose-500'
+                            : job.status === 'merging'
+                              ? 'bg-gradient-to-r from-purple-500 to-fuchsia-400'
+                              : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                      }`}
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div className="flex items-center gap-1.5 text-xs font-medium">
+                  {job.status === 'completed' && (
+                    <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      Completed
+                    </span>
+                  )}
+                  {job.status === 'queued' && (
+                    <span className="inline-flex items-center gap-1.5 text-indigo-300/75">
+                      <Clock className="h-4 w-4 shrink-0" />
+                      Queued
+                    </span>
+                  )}
+                  {job.status === 'extracting' && (
+                    <span className="inline-flex items-center gap-1.5 text-cyan-300">
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      Extracting...
+                    </span>
+                  )}
+                  {job.status === 'downloading' && (
+                    <span className="inline-flex items-center gap-1.5 font-mono-num text-cyan-300">
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      {Math.round(job.progress)}%
+                    </span>
+                  )}
+                  {job.status === 'merging' && (
+                    <span className="inline-flex items-center gap-1.5 text-purple-300">
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                      Merging...
+                    </span>
+                  )}
+                  {job.status === 'error' && (
+                    <span className="inline-flex items-center gap-1.5 text-rose-400">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      Failed
+                    </span>
+                  )}
+                  {job.status === 'cancelled' && (
+                    <span className="text-slate-400">Cancelled</span>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
-      {/* History */}
-      {history.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="inline-flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-wider text-zinc-400">
-              <History className="h-4 w-4 text-zinc-500" />
-              Recent History
-            </h3>
-            <button
-              type="button"
-              onClick={onClearHistory}
-              className="text-xs text-zinc-500 transition hover:text-zinc-300"
-            >
-              Clear history
-            </button>
-          </div>
-
-          <div className="divide-y divide-zinc-800/70 overflow-hidden rounded-2xl border border-zinc-800/80 bg-zinc-900/30">
-            {history.slice(0, 8).map((item) => (
-              <div
-                key={`${item.id}-${item.completedAt}`}
-                className="flex items-center justify-between gap-3 px-4 py-3 text-xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-zinc-200">{item.title}</p>
-                  <p className="mt-0.5 truncate font-mono-num text-[11px] text-zinc-500">
-                    {item.platform} · {item.audioOnly ? 'Audio' : `${item.quality}p`} ·{' '}
-                    {item.format.toUpperCase()}
-                    {item.fileSize ? ` · ${formatBytes(item.fileSize)}` : ''}
-                  </p>
+                {/* Size / Speed */}
+                <div className="font-mono-num text-xs text-indigo-200/75">
+                  {job.status === 'completed' && job.fileSize
+                    ? formatBytes(job.fileSize)
+                    : job.status === 'downloading' && job.totalBytes
+                      ? `${formatBytes(job.downloadedBytes)} / ${formatBytes(job.totalBytes)}`
+                      : job.speed || '—'}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onRedownloadUrl(item.url)}
-                  className="shrink-0 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition hover:border-orange-500/40 hover:text-orange-300"
-                >
-                  Load URL
-                </button>
+
+                {/* Circular Icon Action Buttons */}
+                <div className="flex items-center justify-end gap-2">
+                  {job.status === 'completed' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onPreview(job)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-indigo-400/25 bg-indigo-950/70 text-white transition hover:border-cyan-400/60 hover:bg-indigo-800/80"
+                        title="Preview in browser"
+                      >
+                        <Play className="ml-0.5 h-3.5 w-3.5 text-cyan-300" />
+                      </button>
+
+                      <a
+                        href={getJobFileUrl(engineUrl, job.id, false)}
+                        download={job.fileName || 'video'}
+                        className="flex h-8 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 px-3 text-xs font-semibold text-slate-950 shadow-md shadow-emerald-500/20 transition hover:brightness-110"
+                        title="Save file to your device"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Save</span>
+                      </a>
+                    </>
+                  )}
+
+                  {isRunning && (
+                    <button
+                      type="button"
+                      onClick={() => onCancel(job.id)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-indigo-400/25 bg-indigo-950/70 text-indigo-200 transition hover:border-rose-400/50 hover:text-rose-300"
+                      title="Cancel download"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {(job.status === 'error' || job.status === 'cancelled') && (
+                    <button
+                      type="button"
+                      onClick={() => onRetry(job)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-indigo-400/25 bg-indigo-950/70 text-cyan-300 transition hover:bg-indigo-800/80"
+                      title="Retry download"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {!isRunning && (
+                    <button
+                      type="button"
+                      onClick={() => onDelete(job.id)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-indigo-400/20 bg-indigo-950/50 text-indigo-300/70 transition hover:border-rose-400/40 hover:text-rose-400"
+                      title="Remove from list"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
-            ))}
-          </div>
-        </section>
+            );
+          })}
+        </div>
       )}
-    </div>
+    </section>
   );
 }

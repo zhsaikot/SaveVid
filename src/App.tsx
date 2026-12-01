@@ -1,6 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, ExternalLink, Globe, ShieldCheck } from 'lucide-react';
-import type { DownloadJob, DownloadOptions, EngineHealth, HistoryItem, MediaInfo } from './types';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  ExternalLink,
+  Globe,
+  History as HistoryIcon,
+  Server,
+  Settings2,
+  ShieldCheck,
+  Trash2,
+  WifiOff,
+} from 'lucide-react';
+import type {
+  DownloadJob,
+  DownloadOptions,
+  EngineHealth,
+  HistoryItem,
+  MediaInfo,
+} from './types';
 import {
   cancelJob,
   checkEngineHealth,
@@ -11,7 +30,7 @@ import {
   subscribeToJobEvents,
   triggerDirectBrowserDownload,
 } from './lib/api';
-import { isDirectMediaUrl } from './lib/platform';
+import { formatBytes, isDirectMediaUrl } from './lib/platform';
 import {
   addHistoryItem,
   clearHistory,
@@ -21,27 +40,19 @@ import {
   saveEngineUrl,
   saveOptions,
 } from './lib/storage';
-import { Header } from './components/Header';
+import { Sidebar, type NavTab } from './components/Sidebar';
+import { HeroArt } from './components/HeroArt';
+import { QualityPanel } from './components/QualityPanel';
 import { UrlInputBar } from './components/UrlInputBar';
 import { MediaPreviewCard } from './components/MediaPreviewCard';
 import { DownloadQueue } from './components/DownloadQueue';
 import { EngineModal } from './components/EngineModal';
 import { PreviewModal } from './components/PreviewModal';
 
-const SUPPORTED_PLATFORMS = [
-  'YouTube',
-  'Instagram',
-  'TikTok',
-  'X / Twitter',
-  'Facebook',
-  'Vimeo',
-  'Reddit',
-  'Twitch',
-  'Bilibili',
-  'Direct MP4/MP3',
-];
-
 export function App() {
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const [engineUrl, setEngineUrl] = useState<string>(getSavedEngineUrl);
   const [health, setHealth] = useState<EngineHealth | null>(null);
   const [checkingEngine, setCheckingEngine] = useState(true);
@@ -169,10 +180,7 @@ export function App() {
     }
   };
 
-  const startDownloadForUrl = async (
-    targetUrl: string,
-    meta?: Partial<MediaInfo>
-  ) => {
+  const startDownloadForUrl = async (targetUrl: string, meta?: Partial<MediaInfo>) => {
     if (!health?.ok) {
       if (isDirectMediaUrl(targetUrl)) {
         triggerDirectBrowserDownload(targetUrl);
@@ -213,7 +221,10 @@ export function App() {
     setSubmitting(true);
     try {
       for (const u of urls) {
-        const useMeta = mediaInfo && (mediaInfo.url === u || urlInput.trim() === u) ? mediaInfo : undefined;
+        const useMeta =
+          mediaInfo && (mediaInfo.url === u || urlInput.trim() === u)
+            ? mediaInfo
+            : undefined;
         await startDownloadForUrl(u, useMeta);
       }
       if (batchMode) setUrlInput('');
@@ -252,154 +263,410 @@ export function App() {
     });
   };
 
+  const activeDownloadCount = jobs.filter((j) =>
+    ['queued', 'extracting', 'downloading', 'merging'].includes(j.status)
+  ).length;
+
+  const isOnline = Boolean(health?.ok);
+  const isRemote =
+    Boolean(health?.tunnelUrl) ||
+    (!engineUrl.includes('127.0.0.1') && !engineUrl.includes('localhost'));
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100">
-      <Header
-        engineUrl={engineUrl}
-        health={health}
-        checking={checkingEngine}
-        onOpenEngineModal={() => setEngineModalOpen(true)}
-      />
+    <div className="relative min-h-screen overflow-x-hidden bg-[#070918] p-0 sm:p-4 lg:p-6">
+      {/* Ambient Cosmic Glow Background */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-24 -top-24 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
+        <div className="absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-violet-600/20 blur-[120px]" />
+        <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-cyan-500/15 blur-[120px]" />
+      </div>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
-        {/* Hero */}
-        <div className="space-y-2 text-center sm:text-left">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Download any video,{' '}
-            <span className="bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent">
-              in full quality.
-            </span>
-          </h1>
-          <p className="max-w-2xl text-sm text-zinc-400">
-            Paste a link from YouTube, Instagram, TikTok, X, or 1,800+ supported sites. Powered
-            by yt-dlp, OmniGet, and FFmpeg — hosted cleanly on GitHub Pages.
-          </p>
-        </div>
-
-        {/* Engine offline notice */}
-        {!checkingEngine && !health?.ok && (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <div>
-                <p className="font-semibold text-amber-100">
-                  Companion Engine is currently offline
-                </p>
-                <p className="mt-0.5 text-amber-200/80">
-                  Direct <code className="rounded bg-black/30 px-1">.mp4/.mp3</code> links still
-                  download in browser-only mode. Start your local engine (
-                  <code className="rounded bg-black/30 px-1">npm run engine</code>) or connect a
-                  remote server for YouTube &amp; social platforms.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setEngineModalOpen(true)}
-              className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-400/15 px-3.5 py-2 font-semibold text-amber-100 transition hover:bg-amber-400/25"
-            >
-              Setup Engine
-            </button>
-          </div>
-        )}
-
-        {/* Input */}
-        <UrlInputBar
-          urlInput={urlInput}
-          onChangeUrl={(val) => {
-            setUrlInput(val);
-            setInspectError(null);
-          }}
-          batchMode={batchMode}
-          onToggleBatch={() => {
-            setBatchMode((b) => !b);
-            setMediaInfo(null);
-          }}
-          inspecting={inspecting}
-          engineOnline={Boolean(health?.ok)}
-          onInspect={handleInspect}
-          onQuickDownload={handleQuickDownload}
-        />
-
-        {inspectError && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
-            {inspectError}
-          </div>
-        )}
-
-        {/* Media Preview */}
-        {mediaInfo && (
-          <MediaPreviewCard
-            info={mediaInfo}
-            options={options}
-            onChangeOptions={handleChangeOptions}
-            onStartDownload={handleStartFromPreview}
-            submitting={submitting}
-          />
-        )}
-
-        {/* Queue & History */}
-        <DownloadQueue
+      {/* Main Window Shell matching reference layout */}
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[1280px] overflow-hidden border-indigo-400/20 bg-[#0b0e24]/92 shadow-[0_25px_90px_rgba(4,6,20,0.85)] backdrop-blur-2xl sm:min-h-[calc(100vh-2rem)] sm:rounded-3xl sm:border lg:min-h-[calc(100vh-3rem)]">
+        <Sidebar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          activeDownloadCount={activeDownloadCount}
+          health={health}
           engineUrl={engineUrl}
-          jobs={jobs}
-          history={history}
-          onCancel={handleCancel}
-          onDelete={handleDelete}
-          onRetry={handleRetry}
-          onPreview={(job) => setPreviewJob(job)}
-          onClearHistory={() => {
-            clearHistory();
-            setHistory([]);
-          }}
-          onRedownloadUrl={(u) => {
-            setBatchMode(false);
-            setUrlInput(u);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onOpenEngineModal={() => setEngineModalOpen(true)}
+          mobileOpen={mobileMenuOpen}
+          onToggleMobile={setMobileMenuOpen}
         />
 
-        {/* Supported Platforms Footer Strip */}
-        <section className="rounded-2xl border border-zinc-800/70 bg-zinc-900/25 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-              <Globe className="h-3.5 w-3.5 text-orange-400" />
-              Supported Platforms
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              Private &amp; Local — No ads, no tracking
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {SUPPORTED_PLATFORMS.map((p) => (
-              <span
-                key={p}
-                className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-400"
-              >
-                {p}
+        {/* Right Workspace Pane */}
+        <div className="flex min-w-0 flex-1 flex-col justify-between">
+          {/* Top Utility Bar */}
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-indigo-400/15 px-4 py-3.5 sm:px-7">
+            <div className="flex items-center gap-3">
+              {/* Mobile Sidebar trigger rendered by Sidebar via flex on small screens */}
+              <div className="lg:hidden">
+                <Sidebar
+                  activeTab={activeTab}
+                  onSelectTab={setActiveTab}
+                  activeDownloadCount={activeDownloadCount}
+                  health={health}
+                  engineUrl={engineUrl}
+                  onOpenEngineModal={() => setEngineModalOpen(true)}
+                  mobileOpen={mobileMenuOpen}
+                  onToggleMobile={setMobileMenuOpen}
+                />
+              </div>
+              <span className="font-display text-base font-bold text-white lg:hidden">
+                SaveVid
               </span>
-            ))}
-          </div>
-        </section>
-      </main>
+              <span className="hidden text-xs font-medium text-indigo-200/70 lg:inline">
+                {activeTab === 'home' && 'Universal Video & Audio Downloader'}
+                {activeTab === 'downloads' && 'Active Queue & Completed Files'}
+                {activeTab === 'history' && 'Download History'}
+                {activeTab === 'settings' && 'Engine & Connection Settings'}
+                {activeTab === 'about' && 'About SaveVid'}
+              </span>
+            </div>
 
-      <footer className="border-t border-zinc-800/70 py-5 text-center text-xs text-zinc-500">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-          <span>SaveVid · Universal Video &amp; Audio Downloader</span>
-          <span>
-            Developed by{' '}
-            <a
-              href="https://mdziaulhasan.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-orange-400 transition hover:text-orange-300"
-            >
-              MD. Ziaul Hasan
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          </span>
+            <div className="flex items-center gap-2.5">
+              {isOnline && health && (
+                <div className="hidden items-center gap-1.5 rounded-full border border-indigo-400/20 bg-indigo-950/60 px-3 py-1.5 text-[11px] text-indigo-200 sm:flex">
+                  <Cpu className="h-3.5 w-3.5 text-cyan-400" />
+                  <span>
+                    {[
+                      health.tools.ytdlp.available && 'yt-dlp',
+                      health.tools.omnigetCli.available && 'omniget',
+                      health.tools.ffmpeg.available && 'ffmpeg',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setEngineModalOpen(true)}
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                  isOnline
+                    ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                    : 'border-amber-400/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                }`}
+              >
+                {checkingEngine ? (
+                  <Activity className="h-3.5 w-3.5 animate-pulse" />
+                ) : isOnline ? (
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  </span>
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {checkingEngine
+                    ? 'Checking...'
+                    : isOnline
+                      ? isRemote
+                        ? 'Tunnel Ready'
+                        : 'Engine Ready'
+                      : 'Engine Offline'}
+                </span>
+                <Settings2 className="h-3.5 w-3.5 opacity-75" />
+              </button>
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 space-y-6 p-4 sm:p-7">
+            {/* Offline Banner */}
+            {!checkingEngine && !isOnline && (
+              <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 text-xs text-amber-100 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                  <div>
+                    <p className="font-semibold">Companion Engine is Offline</p>
+                    <p className="mt-0.5 text-amber-200/80">
+                      Direct <code className="rounded bg-black/30 px-1">.mp4/.mp3</code> links
+                      download in browser-only mode. Run{' '}
+                      <code className="rounded bg-black/30 px-1">npm run tunnel</code> on your
+                      PC or connect an engine URL for YouTube, TikTok &amp; social sites.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEngineModalOpen(true)}
+                  className="shrink-0 rounded-xl bg-amber-400/20 px-3.5 py-2 font-semibold text-amber-100 ring-1 ring-amber-400/40 transition hover:bg-amber-400/30"
+                >
+                  Setup Engine
+                </button>
+              </div>
+            )}
+
+            {/* HOME VIEW */}
+            {activeTab === 'home' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_290px]">
+                  {/* Left Hero + Input */}
+                  <div className="flex flex-col justify-between space-y-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="space-y-2.5">
+                        <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-[42px]">
+                          Download Videos
+                          <br />
+                          Faster &amp;{' '}
+                          <span className="bg-gradient-to-r from-cyan-400 via-sky-400 to-indigo-400 bg-clip-text text-transparent">
+                            Easier
+                          </span>
+                        </h1>
+                        <p className="max-w-md text-sm text-indigo-200/75">
+                          Paste the video link, choose your quality, and download in seconds.
+                        </p>
+                      </div>
+
+                      <HeroArt />
+                    </div>
+
+                    <UrlInputBar
+                      urlInput={urlInput}
+                      onChangeUrl={(val) => {
+                        setUrlInput(val);
+                        setInspectError(null);
+                      }}
+                      batchMode={batchMode}
+                      onToggleBatch={() => {
+                        setBatchMode((b) => !b);
+                        setMediaInfo(null);
+                      }}
+                      inspecting={inspecting}
+                      engineOnline={isOnline}
+                      onInspect={handleInspect}
+                      onQuickDownload={handleQuickDownload}
+                    />
+
+                    {inspectError && (
+                      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+                        {inspectError}
+                      </div>
+                    )}
+
+                    {mediaInfo && (
+                      <MediaPreviewCard
+                        info={mediaInfo}
+                        options={options}
+                        onChangeOptions={handleChangeOptions}
+                        onStartDownload={handleStartFromPreview}
+                        onDismiss={() => setMediaInfo(null)}
+                        submitting={submitting}
+                      />
+                    )}
+                  </div>
+
+                  {/* Right Choose Quality Panel */}
+                  <QualityPanel
+                    options={options}
+                    onChangeOptions={handleChangeOptions}
+                    availableQualities={mediaInfo?.qualities}
+                  />
+                </div>
+
+                {/* Recent Downloads Table */}
+                <DownloadQueue
+                  engineUrl={engineUrl}
+                  jobs={jobs}
+                  limit={4}
+                  title="Recent Downloads"
+                  onViewAll={() => setActiveTab('downloads')}
+                  onCancel={handleCancel}
+                  onDelete={handleDelete}
+                  onRetry={handleRetry}
+                  onPreview={(job) => setPreviewJob(job)}
+                />
+              </div>
+            )}
+
+            {/* DOWNLOADS VIEW */}
+            {activeTab === 'downloads' && (
+              <DownloadQueue
+                engineUrl={engineUrl}
+                jobs={jobs}
+                title="All Downloads"
+                onCancel={handleCancel}
+                onDelete={handleDelete}
+                onRetry={handleRetry}
+                onPreview={(job) => setPreviewJob(job)}
+              />
+            )}
+
+            {/* HISTORY VIEW */}
+            {activeTab === 'history' && (
+              <section className="savevid-glass overflow-hidden rounded-2xl border border-indigo-400/20 shadow-xl">
+                <div className="flex items-center justify-between border-b border-indigo-400/15 px-5 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <HistoryIcon className="h-4 w-4 text-cyan-400" />
+                    <h2 className="font-display text-sm font-semibold text-white">
+                      Download History ({history.length})
+                    </h2>
+                  </div>
+                  {history.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearHistory();
+                        setHistory([]);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs text-rose-300 hover:text-rose-200"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Clear History
+                    </button>
+                  )}
+                </div>
+
+                {history.length === 0 ? (
+                  <div className="px-6 py-12 text-center text-sm text-indigo-200/70">
+                    Your completed downloads will appear here automatically.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-indigo-400/10">
+                    {history.map((item) => (
+                      <div
+                        key={`${item.id}-${item.completedAt}`}
+                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-white">
+                            {item.title}
+                          </p>
+                          <p className="mt-0.5 truncate font-mono-num text-[11px] text-indigo-200/70">
+                            {item.platform} · {item.audioOnly ? 'Audio' : `${item.quality}p`} ·{' '}
+                            {item.format.toUpperCase()}
+                            {item.fileSize ? ` · ${formatBytes(item.fileSize)}` : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBatchMode(false);
+                            setUrlInput(item.url);
+                            setActiveTab('home');
+                          }}
+                          className="rounded-xl border border-indigo-400/25 bg-indigo-950/70 px-3 py-1.5 text-xs font-medium text-cyan-200 transition hover:bg-indigo-800/80"
+                        >
+                          Load in Home
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* SETTINGS VIEW */}
+            {activeTab === 'settings' && (
+              <div className="grid gap-6 md:grid-cols-2">
+                <section className="savevid-glass space-y-4 rounded-2xl border border-indigo-400/20 p-5">
+                  <div className="flex items-center gap-2">
+                    <Server className="h-4 w-4 text-cyan-400" />
+                    <h2 className="font-display text-base font-semibold text-white">
+                      Engine Connection
+                    </h2>
+                  </div>
+                  <p className="text-xs leading-relaxed text-indigo-200/75">
+                    Connect SaveVid to your local engine (<code>http://127.0.0.1:8787</code>) or
+                    a Cloudflare Tunnel URL to use SaveVid from any phone or computer.
+                  </p>
+                  <div className="flex items-center justify-between rounded-xl border border-indigo-400/15 bg-[#0b0e26]/80 px-3.5 py-2.5 text-xs">
+                    <span className="truncate font-mono-num text-indigo-200">{engineUrl}</span>
+                    {isOnline ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-400">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Online
+                      </span>
+                    ) : (
+                      <span className="text-amber-300">Offline</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setEngineModalOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-purple-500/25 transition hover:brightness-110"
+                  >
+                    Configure Engine &amp; Tunnel
+                  </button>
+                </section>
+
+                <QualityPanel
+                  options={options}
+                  onChangeOptions={handleChangeOptions}
+                />
+              </div>
+            )}
+
+            {/* ABOUT VIEW */}
+            {activeTab === 'about' && (
+              <section className="savevid-glass space-y-4 rounded-2xl border border-indigo-400/20 p-6">
+                <div className="flex items-center gap-2.5">
+                  <Globe className="h-5 w-5 text-cyan-400" />
+                  <h2 className="font-display text-lg font-bold text-white">
+                    About SaveVid
+                  </h2>
+                </div>
+                <p className="max-w-2xl text-sm leading-relaxed text-indigo-100/80">
+                  SaveVid is a fast, ad-free universal video and audio downloader built for
+                  GitHub Pages with a local or Cloudflare-tunneled companion engine powered by{' '}
+                  <strong className="text-white">yt-dlp</strong>,{' '}
+                  <strong className="text-white">OmniGet CLI</strong>, and{' '}
+                  <strong className="text-white">FFmpeg</strong>.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      title: '1,800+ Platforms',
+                      desc: 'YouTube, Instagram, TikTok, X, Facebook, Vimeo, Bilibili & more.',
+                    },
+                    {
+                      title: '4K UHD & MP3',
+                      desc: 'Automatic high-bitrate video + audio merging with FFmpeg.',
+                    },
+                    {
+                      title: 'Private & Anywhere',
+                      desc: 'Runs locally on your machine or anywhere via Cloudflare Tunnel.',
+                    },
+                  ].map((card) => (
+                    <div
+                      key={card.title}
+                      className="rounded-xl border border-indigo-400/15 bg-[#0b0e26]/75 p-4"
+                    >
+                      <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-cyan-300">
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        {card.title}
+                      </div>
+                      <p className="text-xs text-indigo-200/70">{card.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </main>
+
+          {/* Footer (Preserving exact brand & developer info) */}
+          <footer className="border-t border-indigo-400/15 px-4 py-4 text-xs text-indigo-200/65 sm:px-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>SaveVid · Universal Video &amp; Audio Downloader</span>
+              <span>
+                Developed by{' '}
+                <a
+                  href="https://mdziaulhasan.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-cyan-300 transition hover:text-cyan-200"
+                >
+                  MD. Ziaul Hasan
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </span>
+            </div>
+          </footer>
         </div>
-      </footer>
+      </div>
 
       <EngineModal
         open={engineModalOpen}

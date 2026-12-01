@@ -64,18 +64,18 @@ export function EngineModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4">
+      <div className="savevid-glass w-full max-w-lg overflow-hidden rounded-2xl border border-indigo-400/25 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-indigo-400/15 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <Server className="h-5 w-5 text-orange-400" />
+            <Server className="h-5 w-5 text-cyan-400" />
             <h2 className="font-display text-base font-semibold text-white">
-              Download Engine Connection
+              SaveVid Engine Connection
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+            className="rounded-lg p-1 text-indigo-300/70 hover:bg-white/10 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>

@@ -6,7 +6,6 @@ import {
   Link2,
   Loader2,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { detectPlatform, isValidHttpUrl } from '../lib/platform';
@@ -21,6 +20,14 @@ interface UrlInputBarProps {
   onInspect: () => void;
   onQuickDownload: (urls: string[]) => void;
 }
+
+const SUPPORTED_BADGES = [
+  { name: 'YouTube', badge: '▶', bg: 'bg-red-600 text-white' },
+  { name: 'TikTok', badge: '♪', bg: 'bg-zinc-900 text-cyan-300 ring-1 ring-cyan-400/40' },
+  { name: 'Facebook', badge: 'f', bg: 'bg-blue-600 text-white' },
+  { name: 'Instagram', badge: '◎', bg: 'bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white' },
+  { name: 'Vimeo', badge: 'v', bg: 'bg-sky-500 text-white' },
+];
 
 export function UrlInputBar({
   urlInput,
@@ -48,7 +55,9 @@ export function UrlInputBar({
     try {
       const text = await navigator.clipboard.readText();
       if (text) {
-        onChangeUrl(batchMode && urlInput.trim() ? `${urlInput.trim()}\n${text}` : text.trim());
+        onChangeUrl(
+          batchMode && urlInput.trim() ? `${urlInput.trim()}\n${text}` : text.trim()
+        );
       }
     } catch {
       setPasteError('Clipboard access blocked — press Ctrl+V directly.');
@@ -58,153 +67,151 @@ export function UrlInputBar({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (batchMode) {
-      if (validUrls.length > 0) onQuickDownload(validUrls);
-      return;
-    }
-    if (isValidHttpUrl(urlInput)) {
-      onInspect();
+    if (validUrls.length > 0) {
+      onQuickDownload(validUrls);
     }
   };
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4 shadow-2xl shadow-black/40 sm:p-6">
-      {/* Ambient top glow */}
-      <div className="pointer-events-none absolute -top-24 left-1/2 h-44 w-96 -translate-x-1/2 rounded-full bg-orange-500/12 blur-3xl" />
-
-      <div className="relative">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700/80 bg-zinc-800/70 px-2.5 py-1 text-xs font-medium text-zinc-300">
-              <Sparkles className="h-3.5 w-3.5 text-orange-400" />
-              1,800+ Supported Sites
-            </span>
-            {singleUrl && isValidHttpUrl(singleUrl) && (
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium ${platform.colorClass}`}
+    <div className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-3">
+        {batchMode ? (
+          <div className="savevid-glass relative rounded-2xl border border-indigo-400/25 p-3 shadow-xl">
+            <textarea
+              value={urlInput}
+              onChange={(e) => onChangeUrl(e.target.value)}
+              rows={3}
+              placeholder={'Paste multiple video URLs (one per line):\nhttps://youtu.be/...\nhttps://www.instagram.com/reel/...'}
+              className="w-full resize-y bg-transparent px-2 py-1 text-sm text-white placeholder-indigo-200/45 outline-none"
+            />
+            {urlInput && (
+              <button
+                type="button"
+                onClick={() => onChangeUrl('')}
+                className="absolute right-3 top-3 rounded-lg p-1 text-indigo-300/70 hover:bg-white/10 hover:text-white"
+                title="Clear URLs"
               >
-                {platform.label}
-              </span>
+                <X className="h-4 w-4" />
+              </button>
             )}
-          </div>
-
-          <button
-            type="button"
-            onClick={onToggleBatch}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-              batchMode
-                ? 'border-orange-500/40 bg-orange-500/15 text-orange-300'
-                : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-            }`}
-          >
-            <Layers className="h-3.5 w-3.5" />
-            {batchMode ? 'Batch Mode: ON' : 'Batch Mode'}
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3">
-          {batchMode ? (
-            <div className="relative">
-              <textarea
-                value={urlInput}
-                onChange={(e) => onChangeUrl(e.target.value)}
-                rows={4}
-                placeholder={'Paste multiple video URLs (one per line):\nhttps://youtu.be/...\nhttps://www.instagram.com/reel/...'}
-                className="w-full resize-y rounded-xl border border-zinc-700/80 bg-zinc-950/90 px-4 py-3 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-orange-500/70 focus:ring-2 focus:ring-orange-500/20"
-              />
-              {urlInput && (
-                <button
-                  type="button"
-                  onClick={() => onChangeUrl('')}
-                  className="absolute right-3 top-3 rounded-lg p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
-                  title="Clear URLs"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
+            <div className="mt-2 flex items-center justify-between border-t border-indigo-400/15 pt-2.5">
+              <span className="text-xs text-indigo-200/70">
+                {validUrls.length} valid URL{validUrls.length === 1 ? '' : 's'} detected
+              </span>
+              <button
+                type="submit"
+                disabled={validUrls.length === 0 || !engineOnline}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-purple-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Download className="h-4 w-4" />
+                Download All ({validUrls.length})
+              </button>
             </div>
-          ) : (
-            <div className="relative flex items-center">
-              <Link2 className="pointer-events-none absolute left-3.5 h-4 w-4 text-zinc-500" />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
+            {/* Pill Input Container matching reference */}
+            <div className="savevid-glass relative flex flex-1 items-center rounded-2xl border border-indigo-400/25 p-1.5 shadow-xl transition focus-within:border-cyan-400/60 focus-within:ring-2 focus-within:ring-cyan-400/20">
+              <Link2 className="ml-3 h-4 w-4 shrink-0 text-indigo-300" />
               <input
                 type="url"
                 value={urlInput}
                 onChange={(e) => onChangeUrl(e.target.value)}
-                placeholder="Paste any YouTube, Instagram, TikTok, X, Facebook, or direct video link..."
-                className="w-full rounded-xl border border-zinc-700/80 bg-zinc-950/90 py-3.5 pl-10 pr-24 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-orange-500/70 focus:ring-2 focus:ring-orange-500/20"
+                placeholder="Paste video URL here..."
+                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-white placeholder-indigo-200/45 outline-none"
               />
-              <div className="absolute right-2 flex items-center gap-1">
-                {urlInput ? (
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {urlInput && (
                   <button
                     type="button"
                     onClick={() => onChangeUrl('')}
-                    className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
+                    className="rounded-lg p-1.5 text-indigo-300/70 transition hover:bg-white/10 hover:text-white"
                     title="Clear input"
                   >
                     <X className="h-4 w-4" />
                   </button>
-                ) : (
+                )}
+
+                {isValidHttpUrl(urlInput) && engineOnline && (
                   <button
                     type="button"
-                    onClick={handlePaste}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/70 bg-zinc-800/80 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
-                    title="Paste from clipboard"
+                    disabled={inspecting}
+                    onClick={onInspect}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/25 bg-indigo-950/70 px-3 py-2 text-xs font-medium text-cyan-200 transition hover:bg-indigo-900/80 disabled:opacity-50"
+                    title="Preview video thumbnail & available qualities"
                   >
-                    <ClipboardPaste className="h-3.5 w-3.5 text-orange-400" />
-                    Paste
+                    {inspecting ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Search className="h-3.5 w-3.5" />
+                    )}
+                    <span className="hidden sm:inline">Preview</span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={handlePaste}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/20 bg-indigo-500/20 px-3 py-2 text-xs font-medium text-indigo-100 transition hover:bg-indigo-500/30"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-cyan-300" />
+                  Paste
+                </button>
               </div>
             </div>
-          )}
 
-          {pasteError && (
-            <p className="text-xs text-amber-400">{pasteError}</p>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p className="text-xs text-zinc-500">
-              {batchMode
-                ? `${validUrls.length} valid URL${validUrls.length === 1 ? '' : 's'} detected`
-                : 'Inspect to choose quality & format, or click Quick Download'}
-            </p>
-
-            <div className="flex w-full items-center gap-2 sm:w-auto">
-              {!batchMode && (
-                <button
-                  type="submit"
-                  disabled={!isValidHttpUrl(urlInput) || inspecting || !engineOnline}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-100 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-45 sm:flex-initial"
-                >
-                  {inspecting ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-orange-400" />
-                  ) : (
-                    <Search className="h-4 w-4 text-orange-400" />
-                  )}
-                  {inspecting ? 'Fetching Info...' : 'Inspect'}
-                </button>
-              )}
-
-              <button
-                type="button"
-                disabled={
-                  validUrls.length === 0 ||
-                  (!engineOnline && !(validUrls.length === 1 && platform.isDirectMedia))
-                }
-                onClick={() => onQuickDownload(validUrls)}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 sm:flex-initial"
-              >
-                <Download className="h-4 w-4" />
-                {batchMode
-                  ? `Download All (${validUrls.length})`
-                  : !engineOnline && platform.isDirectMedia
-                    ? 'Direct Download'
-                    : 'Quick Download'}
-              </button>
-            </div>
+            {/* Primary Download Button */}
+            <button
+              type="submit"
+              disabled={
+                validUrls.length === 0 ||
+                (!engineOnline && !(validUrls.length === 1 && platform.isDirectMedia))
+              }
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500 px-6 py-3 text-sm font-semibold text-white shadow-xl shadow-purple-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Download className="h-4 w-4" />
+              {!engineOnline && platform.isDirectMedia ? 'Direct Save' : 'Download'}
+            </button>
           </div>
-        </form>
+        )}
+      </form>
+
+      {pasteError && <p className="text-xs text-amber-300">{pasteError}</p>}
+
+      {/* Supported strip + Batch toggle matching reference */}
+      <div className="savevid-glass flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-400/15 px-4 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-indigo-200/70">Supported:</span>
+          {SUPPORTED_BADGES.map((p) => (
+            <span
+              key={p.name}
+              className="inline-flex items-center gap-1.5 text-slate-200"
+            >
+              <span
+                className={`inline-flex h-4 w-4 items-center justify-center rounded text-[10px] font-bold ${p.bg}`}
+              >
+                {p.badge}
+              </span>
+              <span className="hidden sm:inline">{p.name}</span>
+            </span>
+          ))}
+          <span className="text-indigo-300/70">+ 1,800 More</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleBatch}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+            batchMode
+              ? 'border-cyan-400/50 bg-cyan-400/15 text-cyan-200'
+              : 'border-indigo-400/20 bg-white/5 text-indigo-200/80 hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Layers className="h-3 w-3" />
+          {batchMode ? 'Single URL' : 'Batch Mode'}
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

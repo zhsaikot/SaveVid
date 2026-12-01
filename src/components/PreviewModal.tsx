@@ -20,10 +20,10 @@ export function PreviewModal({ job, engineUrl, onClose }: PreviewModalProps) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl"
+        className="savevid-glass w-full max-w-3xl overflow-hidden rounded-2xl border border-indigo-400/25 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-indigo-400/15 px-4 py-3">
           <h3 className="truncate font-display text-sm font-semibold text-white">
             {job.fileName || job.title}
           </h3>
@@ -31,7 +31,7 @@ export function PreviewModal({ job, engineUrl, onClose }: PreviewModalProps) {
             <a
               href={downloadUrl}
               download={job.fileName || 'video'}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:brightness-110"
             >
               <Download className="h-3.5 w-3.5" />
               Save
@@ -39,7 +39,7 @@ export function PreviewModal({ job, engineUrl, onClose }: PreviewModalProps) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+              className="rounded-lg p-1.5 text-indigo-300/70 hover:bg-white/10 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
