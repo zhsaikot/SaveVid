@@ -25,10 +25,7 @@ export function Header({ engineUrl, health, checking, onOpenEngineModal }: Heade
           <div>
             <div className="flex items-center gap-2">
               <span className="font-display text-lg font-bold tracking-tight text-white">
-                OmniGet
-              </span>
-              <span className="rounded-md border border-orange-500/30 bg-orange-500/10 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold uppercase tracking-wider text-orange-400">
-                Web
+                SaveVid
               </span>
             </div>
             <p className="hidden text-xs text-zinc-400 sm:block">

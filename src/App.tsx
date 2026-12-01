@@ -385,16 +385,19 @@ export function App() {
 
       <footer className="border-t border-zinc-800/70 py-5 text-center text-xs text-zinc-500">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
-          <span>OmniGet Web · Static Frontend + Local/Self-Hosted Companion Engine</span>
-          <a
-            href="https://github.com/tonhowtf/omniget"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 text-zinc-400 hover:text-orange-400"
-          >
-            Powered by OmniGet &amp; yt-dlp
-            <ExternalLink className="h-3 w-3" />
-          </a>
+          <span>SaveVid · Universal Video &amp; Audio Downloader</span>
+          <span>
+            Developed by{' '}
+            <a
+              href="https://mdziaulhasan.com/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-orange-400 transition hover:text-orange-300"
+            >
+              MD. Ziaul Hasan
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </span>
         </div>
       </footer>
 

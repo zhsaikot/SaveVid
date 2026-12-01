@@ -69,8 +69,8 @@ export function EngineModal({
         <div className="space-y-5 p-5">
           <p className="text-xs leading-relaxed text-zinc-400">
             GitHub Pages serves static files only. To extract and merge streams from YouTube,
-            Instagram, TikTok, or X, this web app connects to your local{' '}
-            <strong className="text-zinc-200">OmniGet Companion Engine</strong> (or any
+            Instagram, TikTok, or X, SaveVid connects to your local{' '}
+            <strong className="text-zinc-200">SaveVid Companion Engine</strong> (or any
             self-hosted Docker/tunnel URL).
           </p>
 
