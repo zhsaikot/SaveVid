@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -81,13 +81,25 @@ async function main() {
       }
 
       const connectUrl = `${PAGES_URL}?engine=${encodeURIComponent(tunnelUrl)}`;
+      if (process.platform === 'win32') {
+        try {
+          const clipProc = execFile('clip', [], { windowsHide: true });
+          clipProc.stdin?.write(connectUrl);
+          clipProc.stdin?.end();
+        } catch {
+          // ignore clipboard errors
+        }
+      }
       console.log('\n==============================================================');
       console.log('🌍 SaveVid Anywhere is LIVE!');
-      console.log(`🔌 Tunnel API:   ${tunnelUrl}`);
+      console.log(`🔌 Tunnel API:    ${tunnelUrl}`);
       console.log(`📱 Open Anywhere: ${connectUrl}`);
+      if (process.platform === 'win32') {
+        console.log('📋 Link automatically copied to your clipboard (just Ctrl+V)!');
+      }
       console.log('==============================================================');
       console.log('Open that link on your phone or any browser — SaveVid will connect automatically!');
-      console.log('Press Ctrl+C to stop the tunnel.\n');
+      console.log('Press Ctrl+C ONLY when you want to stop the tunnel.\n');
     }
   };
 
