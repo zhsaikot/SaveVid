@@ -63,8 +63,14 @@ async function main() {
   });
 
   let announced = false;
+  let errorLines = [];
   const handleChunk = async (chunk) => {
     const text = chunk.toString('utf8');
+    for (const line of text.split(/\r?\n/)) {
+      if (/\b(ERR|WRN|failed|error|429)\b/i.test(line)) {
+        errorLines.push(line.trim());
+      }
+    }
     const match = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
     if (match && !announced) {
       announced = true;
@@ -105,6 +111,20 @@ async function main() {
 
   cf.stdout.on('data', handleChunk);
   cf.stderr.on('data', handleChunk);
+
+  cf.on('close', (code) => {
+    if (!announced) {
+      console.error('\n❌ Cloudflare Quick Tunnel failed to start (exit code ' + code + ').');
+      if (errorLines.length > 0) {
+        console.error(errorLines.slice(-4).join('\n'));
+      }
+      console.error('ℹ️  Local engine is still usable on this PC at ' + LOCAL_BASE);
+      if (errorLines.some((l) => l.includes('429'))) {
+        console.error('ℹ️  trycloudflare.com temporarily rate-limited (429). Wait a few minutes and retry, or use a free Cloudflare Named Tunnel.');
+      }
+      if (!engineProc) process.exit(code || 1);
+    }
+  });
 
   cf.on('error', (err) => {
     console.error('Failed to launch cloudflared:', err.message);
